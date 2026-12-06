@@ -1,0 +1,33 @@
+# Plateforme LIMTIC : site (Angular + Node) et API (Spring Boot), base H2 dans un volume.
+#   cp .env.example .env   (puis changer les secrets)
+#   docker compose up -d --build
+#   → site sur http://localhost:4000 (le port 8080 de l'API n'est pas publié)
+name: limtic
+
+services:
+  backend:
+    build: ./backend
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      FRONT_URL: ${FRONT_URL:-http://localhost:4000}
+      CORS_ORIGINS: ${FRONT_URL:-http://localhost:4000}
+    volumes:
+      - limtic-data:/app/data
+    expose:
+      - "8080"
+
+  frontend:
+    build: ./frontend
+    restart: unless-stopped
+    environment:
+      API_INTERNE: http://backend:8080
+      NG_ALLOWED_HOSTS: ${NG_ALLOWED_HOSTS:-localhost,127.0.0.1}
+    ports:
+      - "${PORT_SITE:-4000}:4000"
+    depends_on:
+      backend:
+        condition: service_healthy
+
+volumes:
+  limtic-data:

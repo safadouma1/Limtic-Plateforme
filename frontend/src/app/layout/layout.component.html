@@ -1,0 +1,131 @@
+<div class="app-shell" [class.menu-ouvert]="menuOuvert()">
+
+  <!-- ── Barre latérale (menu tiroir sur mobile) ── -->
+  <aside class="sidebar" [class.open]="menuOuvert()" aria-label="Menu principal">
+    <div class="sb-head">
+      <a routerLink="/dashboard" class="sb-logo" aria-label="Tableau de bord LIMTIC">
+        <img src="logos/limtic-blanc.png" alt="LIMTIC" />
+      </a>
+      <button class="sb-close" (click)="menuOuvert.set(false)" aria-label="Fermer le menu"><span class="mi">close</span></button>
+    </div>
+
+    <nav class="nav">
+      <div class="nav-main">
+        @for (l of principaux(); track l.url) {
+          <a [routerLink]="l.url" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: !!l.exact }" class="nav-item"
+             [attr.target]="l.externe ? '_blank' : null">
+            <span class="mi">{{ l.icone }}</span><span class="nav-txt">{{ l.t }}</span>
+          </a>
+        }
+      </div>
+
+      @for (g of groupes(); track g.id) {
+        <div class="nav-group" [class.ouvert]="ouvert(g.id)">
+          <button class="nav-group-head" (click)="basculer(g.id)" [attr.aria-expanded]="ouvert(g.id)" [attr.aria-controls]="'grp-' + g.id">
+            <span class="mi">{{ g.icone }}</span><span class="nav-txt">{{ g.t }}</span><span class="mi chev">expand_more</span>
+          </button>
+          <div class="nav-group-body" [id]="'grp-' + g.id">
+            <div>
+              @for (l of g.liens; track l.url) {
+                <a [routerLink]="l.url" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: !!l.exact }" class="nav-sub"
+                   [attr.target]="l.externe ? '_blank' : null">
+                  {{ l.t }} @if (l.pastille) { <span class="ia-pill">{{ l.pastille }}</span> }
+                </a>
+              }
+            </div>
+          </div>
+        </div>
+      }
+
+      @if (auth.estAdmin()) {
+        <a routerLink="/admin/site" routerLinkActive="active" class="nav-item nav-param">
+          <span class="mi">settings</span><span class="nav-txt">Paramètres</span>
+        </a>
+      }
+    </nav>
+
+    <div class="sb-foot">
+      <app-batiment />
+      <div class="sb-inst"><strong>ISI Ariana</strong><span>Université de Tunis El Manar</span></div>
+    </div>
+  </aside>
+  @if (menuOuvert()) { <div class="backdrop" (click)="menuOuvert.set(false)"></div> }
+
+  <!-- ── Colonne principale ── -->
+  <div class="main-col">
+    <header class="topbar">
+      <button class="btn btn-ghost btn-icon burger" (click)="menuOuvert.set(true)" aria-label="Ouvrir le menu"><span class="mi">menu</span></button>
+      <a routerLink="/dashboard" class="logo-mobile" aria-label="Tableau de bord"><img src="logos/limtic-transparent.png" alt="LIMTIC" /></a>
+
+      <form class="search-wrap" (ngSubmit)="rechercher()" role="search">
+        <span class="mi">search</span>
+        <input type="search" name="q" [(ngModel)]="recherche" placeholder="Rechercher dans les travaux du laboratoire…"
+               aria-label="Rechercher dans le fonds documentaire" />
+        <kbd>↵</kbd>
+      </form>
+
+      <div class="topbar-right">
+        @if (ia.status(); as s) {
+          <span class="badge-ia hide-md" [class.off]="!s.geminiConfigure"
+                [title]="s.geminiConfigure ? 'Modèle : ' + s.modele : 'Module IA facultatif : définissez GEMINI_API_KEY côté backend'">
+            <span class="dot"></span>{{ s.geminiConfigure ? 'IA active' : 'IA non configurée' }}
+          </span>
+        }
+        @if (auth.estAdmin()) {
+          <div class="pop-wrap">
+            <button class="icon-btn" (click)="basculerPop('alertes')" [attr.aria-expanded]="pop() === 'alertes'" aria-label="Notifications">
+              <span class="mi">notifications</span>
+              @if (nbAlertes()) { <span class="badge-num">{{ nbAlertes() }}</span> }
+            </button>
+            @if (pop() === 'alertes') {
+              <div class="popover" role="dialog" aria-label="Notifications">
+                <div class="pop-title">À traiter</div>
+                @if (alertes(); as a) {
+                  @for (x of a.enAttente; track x.categorie) {
+                    <a [routerLink]="x.lien" class="pop-item" (click)="pop.set(null)"><span class="mi sm">pending_actions</span> {{ x.libelle }} <span class="chip chip-gold">{{ x.nombre }}</span></a>
+                  }
+                  @if (a.messagesNonLus) {
+                    <a routerLink="/admin/messages" class="pop-item" (click)="pop.set(null)"><span class="mi sm">mail</span> Messages non lus <span class="chip chip-gold">{{ a.messagesNonLus }}</span></a>
+                  }
+                  @for (e of a.prochainsEvenements.slice(0, 3); track e.id) {
+                    <a [routerLink]="['/evenements', e.id]" target="_blank" class="pop-item"><span class="mi sm">event</span> {{ e.titre }}</a>
+                  }
+                  @if (!nbAlertes() && !a.prochainsEvenements.length) { <p class="muted small" style="padding:8px 4px">Rien à traiter pour le moment.</p> }
+                }
+              </div>
+            }
+          </div>
+        }
+        <div class="pop-wrap">
+          <button class="user-chip" (click)="basculerPop('compte')" [attr.aria-expanded]="pop() === 'compte'" aria-label="Mon compte">{{ auth.initials() }}</button>
+          @if (pop() === 'compte') {
+            <div class="popover compte" role="menu">
+              <div class="pop-user"><div class="user-chip lg">{{ auth.initials() }}</div>
+                <div><strong>{{ auth.currentUser()?.prenom }} {{ auth.currentUser()?.nom }}</strong>
+                  <div class="small muted">{{ roleLabels[auth.currentUser()?.role ?? 'UTILISATEUR'] }}</div></div></div>
+              <a routerLink="/utilisateur/profil" class="pop-item" (click)="pop.set(null)"><span class="mi sm">person</span> Mon profil</a>
+              @if (auth.currentUser()?.chercheurId) { <a routerLink="/utilisateur/ma-fiche" class="pop-item" (click)="pop.set(null)"><span class="mi sm">badge</span> Ma page chercheur</a> }
+              <a routerLink="/" target="_blank" class="pop-item"><span class="mi sm">public</span> Voir le site public</a>
+              <button class="pop-item danger" (click)="logout()"><span class="mi sm">logout</span> Se déconnecter</button>
+            </div>
+          }
+        </div>
+      </div>
+    </header>
+    @if (pop()) { <div class="pop-backdrop" (click)="pop.set(null)"></div> }
+
+    <main class="main-content" id="contenu">
+      <div class="main-inner">
+        <router-outlet />
+      </div>
+    </main>
+
+    <!-- ── Navigation basse (mobile) ── -->
+    <nav class="bottom-nav" aria-label="Navigation rapide">
+      @for (l of basNav(); track l.url) {
+        <a [routerLink]="l.url" routerLinkActive="on" [routerLinkActiveOptions]="{ exact: !!l.exact }"><span class="mi">{{ l.icone }}</span><span>{{ l.t }}</span></a>
+      }
+      <button (click)="menuOuvert.set(true)" [class.on]="menuOuvert()"><span class="mi">apps</span><span>Plus</span></button>
+    </nav>
+  </div>
+</div>

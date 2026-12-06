@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 380" font-family="Segoe UI, Helvetica, Arial, sans-serif" role="img" aria-label="Pipeline du moteur de recherche local">
+  <title>Pipeline du moteur de recherche local</title>
+  <style>
+    .bg { fill:#f3f7f4; }
+    .box { fill:#fff; stroke:#d4e2da; stroke-width:1.5; }
+    .t { font-size:13.5px; font-weight:700; fill:#0e2841; }
+    .s { font-size:11px; fill:#55706a; }
+    .n { font-size:12px; font-weight:800; fill:#fff; }
+    .h { font-size:11px; font-weight:700; fill:#17803a; letter-spacing:.6px; }
+    .flux { fill:none; stroke:#17803a; stroke-width:2; stroke-dasharray:6 6; animation: couler 1s linear infinite; }
+    .etape { opacity:0; animation: monte .6s ease-out forwards; }
+    .e1{animation-delay:.1s}.e2{animation-delay:.3s}.e3{animation-delay:.5s}.e4{animation-delay:.7s}.e5{animation-delay:.9s}
+    .e6{animation-delay:1.2s}.e7{animation-delay:1.4s}.e8{animation-delay:1.6s}.e9{animation-delay:1.8s}
+    .actif { animation: brille 4.5s ease-in-out infinite; }
+    @keyframes couler { to { stroke-dashoffset:-24; } }
+    @keyframes monte { from { opacity:0; transform:translateY(10px); } to { opacity:1; transform:none; } }
+    @keyframes brille { 0%,100% { fill:#17803a; } 50% { fill:#7cb518; } }
+    @media (prefers-reduced-motion: reduce) { * { animation:none !important; opacity:1 !important; } }
+  </style>
+  <rect class="bg" width="980" height="380" rx="18"/>
+  <text x="32" y="38" class="t" font-size="18">Moteur de recherche local</text>
+  <text x="32" y="58" class="s">Indexation (haut) puis interrogation (bas) : tout est calculé sur le serveur du laboratoire.</text>
+
+  <text x="32" y="92" class="h">INDEXATION D'UN DOCUMENT</text>
+  <g class="etape e1"><rect class="box" x="32" y="104" width="170" height="80" rx="12"/><circle class="actif" cx="52" cy="126" r="11"/><text x="48" y="130" class="n">1</text>
+    <text x="70" y="131" class="t">Dépôt</text><text x="48" y="154" class="s">PDF (article, thèse,</text><text x="48" y="169" class="s">mémoire) ou publication</text></g>
+  <g class="etape e2"><rect class="box" x="222" y="104" width="170" height="80" rx="12"/><circle class="actif" cx="242" cy="126" r="11"/><text x="238" y="130" class="n">2</text>
+    <text x="260" y="131" class="t">Extraction</text><text x="238" y="154" class="s">PDFBox, OCR Tesseract</text><text x="238" y="169" class="s">si le PDF est scanné</text></g>
+  <g class="etape e3"><rect class="box" x="412" y="104" width="170" height="80" rx="12"/><circle class="actif" cx="432" cy="126" r="11"/><text x="428" y="130" class="n">3</text>
+    <text x="450" y="131" class="t">Métadonnées</text><text x="428" y="154" class="s">titre, auteurs, résumé,</text><text x="428" y="169" class="s">langue, mots-clés, axe</text></g>
+  <g class="etape e4"><rect class="box" x="602" y="104" width="170" height="80" rx="12"/><circle class="actif" cx="622" cy="126" r="11"/><text x="618" y="130" class="n">4</text>
+    <text x="640" y="131" class="t">Validation</text><text x="618" y="154" class="s">vérification humaine</text><text x="618" y="169" class="s">(confiance par champ)</text></g>
+  <g class="etape e5"><rect class="box" x="792" y="104" width="156" height="80" rx="12"/><circle class="actif" cx="812" cy="126" r="11"/><text x="808" y="130" class="n">5</text>
+    <text x="830" y="131" class="t">Indexation</text><text x="808" y="154" class="s">Lucene FR/EN (BM25)</text><text x="808" y="169" class="s">+ vecteurs LSA</text></g>
+  <path class="flux" d="M202 144 H222"/><path class="flux" d="M392 144 H412"/><path class="flux" d="M582 144 H602"/><path class="flux" d="M772 144 H792"/>
+  <path class="flux" d="M870 184 V214 H120 V244"/>
+
+  
+  <text x="140" y="236" class="h">INTERROGATION</text>
+  <g class="etape e6"><rect class="box" x="32" y="248" width="200" height="96" rx="12"/>
+    <text x="48" y="274" class="t">Requête</text><text x="48" y="296" class="s">« imagerie médicale »,</text><text x="48" y="312" class="s">question en langage naturel,</text><text x="48" y="328" class="s">FR ou EN (lexique bilingue)</text></g>
+  <g class="etape e7"><rect class="box" x="272" y="248" width="196" height="42" rx="10"/><text x="288" y="274" class="t">Lexical · BM25</text>
+    <rect class="box" x="272" y="302" width="196" height="42" rx="10"/><text x="288" y="328" class="t">Sémantique · LSA</text></g>
+  <g class="etape e8"><rect x="508" y="248" width="200" height="96" rx="12" fill="#0f2b2e"/>
+    <text x="524" y="274" class="t" style="fill:#fff">Fusion RRF</text><text x="524" y="296" class="s" style="fill:#c9d8d4">classement hybride,</text><text x="524" y="312" class="s" style="fill:#c9d8d4">facettes, filtres</text><text x="524" y="328" class="s" style="fill:#c9d8d4">(type, axe, année, chercheur)</text></g>
+  <g class="etape e9"><rect class="box" x="748" y="248" width="200" height="96" rx="12"/>
+    <text x="764" y="274" class="t">Résultats</text><text x="764" y="296" class="s">extraits surlignés + page,</text><text x="764" y="312" class="s">« Pourquoi ce résultat ? »,</text><text x="764" y="328" class="s">documents similaires</text></g>
+  <path class="flux" d="M232 269 H272"/><path class="flux" d="M232 323 H272"/><path class="flux" d="M468 269 H508"/><path class="flux" d="M468 323 H508"/><path class="flux" d="M708 296 H748"/>
+  <circle r="5" fill="#7cb518"><animateMotion dur="3s" repeatCount="indefinite" path="M232 296 H272 M468 296 H748"/></circle>
+</svg>

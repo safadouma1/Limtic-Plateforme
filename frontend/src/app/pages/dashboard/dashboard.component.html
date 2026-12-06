@@ -1,0 +1,160 @@
+<div class="hello" >
+  <div>
+    <h1 class="page-title">{{ salutation() }} {{ auth.currentUser()?.prenom }}, bienvenue sur votre espace <span class="wave">👋</span></h1>
+    <p class="page-subtitle">Vue d'ensemble du laboratoire LIMTIC</p>
+  </div>
+  <div class="row actions">
+    @if (auth.estAdmin()) {
+      <a routerLink="/rapport/apercu" class="btn btn-primary"><span class="mi sm">description</span> Rapport d'activité</a>
+    } @else if (auth.accesRapport()) {
+      <a routerLink="/rapport/mon-activite" class="btn btn-primary"><span class="mi sm">edit_note</span> Déclarer mon activité</a>
+    }
+    @if (auth.accesRapport()) { <a routerLink="/fonds" class="btn btn-outline"><span class="mi sm">upload_file</span> Déposer un document</a> }
+  </div>
+</div>
+
+@if (error()) { <div class="alert alert-error"><span class="mi sm">error</span> {{ error() }}</div> }
+
+<!-- Cartes de statistiques (valeurs réelles, compteurs animés) -->
+<div class="kpis stagger">
+  @if (stats(); as s) {
+    <a routerLink="/utilisateur/publications" class="kpi">
+      <div class="kpi-head"><span class="kpi-ic"><span class="mi">menu_book</span></span> Publications</div>
+      <div class="kpi-val" [appCompteur]="s.totalPublications"></div>
+      @if (derniereAnnee(); as d) {
+        <div class="kpi-sub"><span class="mi sm up">trending_up</span> {{ d.n }} parues en {{ d.annee }}</div>
+        <div class="meter" [attr.aria-label]="d.n + ' sur ' + s.totalPublications"><div [style.width.%]="d.n / s.totalPublications * 100"></div></div>
+      }
+    </a>
+    <a [routerLink]="auth.accesRapport() ? '/rapport/projets' : '/projets'" class="kpi">
+      <div class="kpi-head"><span class="kpi-ic"><span class="mi">rocket_launch</span></span> Projets actifs</div>
+      <div class="kpi-val" [appCompteur]="projetsActifs()"></div>
+      <div class="kpi-sub">sur {{ projets().length }} projets de recherche</div>
+      <div class="meter"><div [style.width.%]="projets().length ? projetsActifs() / projets().length * 100 : 0"></div></div>
+    </a>
+    <a routerLink="/utilisateur/chercheurs" class="kpi">
+      <div class="kpi-head"><span class="kpi-ic"><span class="mi">groups</span></span> Chercheurs</div>
+      <div class="kpi-val" [appCompteur]="s.totalChercheurs"></div>
+      <div class="kpi-sub">répartis sur {{ s.totalDomaines }} axes de recherche</div>
+      <div class="dots">@for (a of axes(); track a.nom) { <span [title]="a.nom"></span> }</div>
+    </a>
+    <a [routerLink]="auth.accesRapport() ? '/fonds' : '/recherche'" class="kpi">
+      <div class="kpi-head"><span class="kpi-ic"><span class="mi">folder_open</span></span> Documents</div>
+      <div class="kpi-val" [appCompteur]="docs()?.total ?? 0"></div>
+      <div class="kpi-sub">@if (docs(); as d) { {{ d.theses }} thèses · {{ d.memoires }} mémoires · indexés } @else { fonds documentaire }</div>
+      @if (docs(); as d) { <div class="meter"><div [style.width.%]="d.total ? (d.theses + d.memoires) / d.total * 100 : 0"></div></div> }
+    </a>
+  } @else if (!error()) {
+    @for (i of [1, 2, 3, 4]; track i) { <div class="kpi skeleton" style="height:150px"></div> }
+  }
+</div>
+
+<div class="grid-2-1">
+  <!-- Production par axe : barres horizontales, une seule série -->
+  <section class="card card-body" appReveal>
+    <div class="card-h"><h2><span class="mi">bar_chart</span> Production scientifique par axe</h2>
+      <a routerLink="/ia/analytics" class="lien">Analyse détaillée <span class="mi sm">arrow_forward</span></a></div>
+    <div class="barres" role="list">
+      @for (a of axes(); track a.nom; let i = $index) {
+        <div class="barre" role="listitem" [attr.aria-label]="a.nom + ' : ' + a.count + ' publications'">
+          <div class="b-lib">{{ a.nom }}</div>
+          <div class="b-piste"><div class="b-val" [style.width.%]="a.count / maxAxe() * 100" [style.animation-delay.ms]="150 + i * 120"></div></div>
+          <div class="b-n">{{ a.count }}</div>
+          <div class="b-tip">{{ a.count }} publication{{ a.count > 1 ? 's' : '' }}</div>
+        </div>
+      } @empty { <p class="muted small">Pas encore de données.</p> }
+    </div>
+    @if (motsCles().length) {
+      <div class="mc"><span class="small muted">Mots-clés les plus fréquents :</span>
+        @for (m of motsCles(); track m.nom) { <a class="chip" [routerLink]="['/recherche']" [queryParams]="{ q: m.nom }" target="_blank">{{ m.nom }}</a> }</div>
+    }
+  </section>
+
+  <!-- Actualités -->
+  <section class="card card-body" appReveal>
+    <div class="card-h"><h2><span class="mi">campaign</span> Actualités</h2></div>
+    <div class="actus">
+      @for (a of actus(); track $index) {
+        <a [routerLink]="a.lien" [attr.target]="a.externe ? '_blank' : null" class="actu">
+          <span class="actu-ic"><span class="mi">{{ a.icone }}</span></span>
+          <span class="actu-t"><strong>{{ a.titre }}</strong><span class="small muted">{{ a.detail }}</span></span>
+        </a>
+      } @empty { <p class="muted small">Aucune actualité.</p> }
+    </div>
+  </section>
+</div>
+
+@if (alertes(); as a) {
+  <section class="card a-traiter" appReveal>
+    <div class="card-header">
+      <span class="card-title"><span class="mi sm">notifications_active</span> À traiter</span>
+      <span class="chip" [class.chip-green]="!totalAttente() && !a.messagesNonLus">{{ totalAttente() + a.messagesNonLus }} élément(s)</span>
+    </div>
+    <div class="at-grid card-body">
+      @for (x of a.enAttente; track x.categorie) {
+        <a [routerLink]="x.lien" class="at"><span class="mi">pending_actions</span><span>{{ x.libelle }}</span><span class="chip chip-gold">{{ x.nombre }}</span></a>
+      }
+      <a routerLink="/admin/messages" class="at"><span class="mi">mail</span><span>Messages de contact non lus</span><span class="chip" [class.chip-gold]="a.messagesNonLus">{{ a.messagesNonLus }}</span></a>
+      <div class="at"><span class="mi">school</span><span>{{ a.doctorants }} doctorants · {{ a.masteriens }} mastériens</span></div>
+      @if (!totalAttente()) { <div class="at ok"><span class="mi">task_alt</span><span>Aucune déclaration en attente de validation</span></div> }
+    </div>
+  </section>
+}
+
+<div class="grid-main-side">
+  <div class="stack">
+    <section class="card" appReveal>
+      <div class="card-header">
+        <span class="card-title">Chercheurs les plus actifs</span>
+        <div class="row">
+          <a routerLink="/utilisateur/chercheurs" class="btn btn-ghost btn-sm">Tout voir</a>
+          @if (auth.hasRole(['ADMIN'])) { <a routerLink="/admin/chercheurs/nouveau" class="btn btn-primary btn-sm"><span class="mi sm">add</span> Ajouter</a> }
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead><tr><th>Chercheur</th><th class="hide-sm">Axe</th><th>Publications</th></tr></thead>
+          <tbody>
+            @for (c of chercheurs(); track c.id) {
+              <tr>
+                <td><a [routerLink]="['/utilisateur/chercheurs', c.id]" class="r-cell">
+                  <div class="r-avatar">{{ c.prenom.charAt(0) }}{{ c.nom.charAt(0) }}</div>
+                  <div><div style="font-weight:600">{{ c.prenom }} {{ c.nom }}</div><div class="small muted">{{ c.grade }}</div></div></a></td>
+                <td class="hide-sm">@if (c.domaine) { <span class="chip chip-green">{{ c.domaine.nom }}</span> }</td>
+                <td><strong>{{ c.nbPublications }}</strong></td>
+              </tr>
+            } @empty { <tr><td colspan="3" class="muted" style="text-align:center;padding:28px">Aucun chercheur enregistré.</td></tr> }
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card" appReveal>
+      <div class="card-header"><span class="card-title">Publications récentes</span><a routerLink="/utilisateur/publications" class="btn btn-ghost btn-sm">Tout voir</a></div>
+      @for (p of publications(); track p.id) {
+        <a [routerLink]="['/utilisateur/publications', p.id]" class="pub-line">
+          <div class="pub-year">{{ p.annee ?? '—' }}</div>
+          <div style="min-width:0"><div class="pub-line-title">{{ p.titre }}</div><div class="small muted">{{ auteurs(p) }}</div></div>
+          <span class="mi muted">chevron_right</span>
+        </a>
+      } @empty { <div class="empty"><p>Aucune publication.</p></div> }
+    </section>
+  </div>
+
+  <div class="stack">
+    <section class="card card-body recherche-card" appReveal>
+      <span class="mi big">travel_explore</span>
+      <h3>Moteur de recherche local</h3>
+      <p class="small">Cherchez dans les articles, thèses et mémoires par mots-clés ou par une question, en français ou en anglais.</p>
+      <a routerLink="/recherche" target="_blank" class="btn btn-primary btn-sm">Ouvrir la recherche <span class="mi sm">arrow_forward</span></a>
+    </section>
+    <section class="ia-card" appReveal>
+      <div class="ia-card-title"><span class="mi sm">auto_awesome</span> Module IA (facultatif)</div>
+      <div class="ia-card-desc">
+        @if (ia.status()?.geminiConfigure) { Gemini est actif (modèle <code>{{ ia.status()?.modele }}</code>). }
+        @else { Assistant, résumés génératifs et tendances : activez-les avec une clé <code>GEMINI_API_KEY</code>. Le moteur de recherche du site n'en a pas besoin. }
+      </div>
+      <a routerLink="/ia/chat" class="btn btn-ia btn-block mt-8">Explorer le module IA <span class="mi sm">arrow_forward</span></a>
+    </section>
+  </div>
+</div>
