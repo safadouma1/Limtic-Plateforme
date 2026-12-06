@@ -393,7 +393,7 @@ public class DocumentService {
         confiance.put("type", fiche ? "VERT" : "ORANGE");
     }
 
-    private static boolean utile(String s) { return s != null && s.trim().length() > 3 && !s.matches("(?i)^(microsoft word|untitled|document|sans titre).*"); }
+    private static boolean utile(String s) { return s != null && s.trim().length() > 3 && !s.matches("(?i)^(microsoft word|untitled|document|sans titre|anonymous|unknown|inconnu|user|utilisateur|admin|author|auteur)\\b.*"); }
     private static String premierNonVide(String... v) { for (String s : v) if (s != null && !s.isBlank()) return s.trim(); return null; }
 
     private static Type devinerType(String texte, int pages) {

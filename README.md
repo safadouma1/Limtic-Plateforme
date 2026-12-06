@@ -9,8 +9,9 @@ Site web public, back-office, générateur du **rapport d'activité annuel** et 
 
 [![Démonstration de la plateforme LIMTIC](docs/demo.gif)](docs/demo.mp4)
 
-▶️ **[Vidéo complète en MP4 (80 s)](docs/demo.mp4)** (enregistrée sur la version précédente, avant la charte claire et le moteur de recherche) : site public, recherche de publications, profil chercheur, connexion,
-tableau de bord, création d'un événement avec galerie photo, classement d'une publication, rapport d'activité 2025 et module IA.
+▶️ **[Vidéo complète en MP4 (≈ 1 min 45)](docs/demo.mp4)** : site public avec la charte LIMTIC, moteur de recherche local (question en langage naturel,
+« Pourquoi ce résultat ? », recherche en anglais par le sens, facettes), fiche document, projets, page chercheur, thématiques,
+connexion, dépôt d'un PDF, écran de vérification et publication, document aussitôt trouvable, évaluation du moteur et aperçu du rapport d'activité 2025.
 
 <!-- Pour un lecteur vidéo intégré : sur GitHub, modifiez ce README, glissez docs/demo.mp4 dans l'éditeur
      et remplacez cette ligne par le lien https://github.com/user-attachments/... généré. -->
@@ -166,7 +167,31 @@ npm start            # http://localhost:4200
 En développement, l'API est appelée sur `http://localhost:8080/api` (`src/environments/environment.ts`).
 En production (`npm run build`), elle est appelée en **relatif** sur `/api` (`environment.prod.ts`) : front et API partagent le même nom de domaine.
 
-### 3. Héberger le site
+### 3. Lancer avec Docker (recommandé pour l'hébergement)
+
+Prérequis : Docker Desktop (Windows / macOS) ou Docker Engine + Compose (Linux).
+
+```bash
+cp .env.example .env          # Windows PowerShell : Copy-Item .env.example .env
+# éditer .env : JWT_SECRET, ADMIN_PASSWORD, CIN_ENCRYPTION_KEY, FRONT_URL…
+docker compose up -d --build  # premier build : quelques minutes
+```
+
+Le site est sur **http://localhost:4000** (connexion : `directeur@limtic.local` avec le mot de passe `ADMIN_PASSWORD` du fichier `.env`).
+
+| Service | Image | Rôle |
+|---|---|---|
+| `backend` | `backend/Dockerfile` (Maven → JRE 17 + Tesseract pour l'OCR) | API Spring Boot, base H2, fichiers déposés et index de recherche dans le volume `limtic-data` (`/app/data`). Le port 8080 n'est pas publié. |
+| `frontend` | `frontend-test-farah/Dockerfile` (build Angular → Node 22) | Sert le site sur le port 4000 et relaie `/api` vers `backend:8080` |
+
+Commandes utiles : `docker compose logs -f backend`, `docker compose down` (garde les données),
+`docker compose down -v` (efface la base et les documents), sauvegarde du volume :
+`docker run --rm -v limtic_limtic-data:/d -v ${PWD}:/b alpine tar czf /b/sauvegarde.tgz -C /d .`
+
+En production, placer un reverse proxy HTTPS (nginx, Caddy, Traefik) devant le port 4000 et renseigner
+`FRONT_URL=https://votre-domaine` et `NG_ALLOWED_HOSTS=votre-domaine` dans `.env`.
+
+### 4. Héberger sans Docker
 
 ```bash
 cd backend && ./mvnw -DskipTests package                      # → target/webapp-*.jar
