@@ -31,6 +31,11 @@ public class Projet extends FicheRapport {
     @OrderColumn(name = "ordre")
     private List<Long> membreIds = new ArrayList<>();
     private String axe;
+    // ── Site public (page Projets) ──
+    @Column(length = 60) private String acronyme;
+    @Column(length = 4000) private String description;
+    @Column(length = 1000) private String partenaires;
+    @Column(length = 500) private String siteUrl;
     /** Axe de recherche (domaine) auquel le projet est rattaché sur le site (§3.6). */
     private Long axeId;
 

@@ -29,7 +29,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * Recette du module « Rapport d'activité » sur le jeu d'essai 2025 (cahier des charges, Annexe E).
  * Les tests s'enchaînent dans l'ordre (même base) : contrôles → correction → clôture → version finale.
  */
-@SpringBootTest(properties = {"spring.datasource.url=jdbc:h2:mem:rapport;DB_CLOSE_DELAY=-1", "gemini.api-key=", "app.rate-limit.per-minute=100000"})
+@SpringBootTest(properties = {"spring.datasource.url=jdbc:h2:mem:rapport;DB_CLOSE_DELAY=-1", "gemini.api-key=", "app.recherche.index-dir=memoire", "app.documents.dir=target/documents-test-RapportActiviteTests", "app.rate-limit.per-minute=100000"})
 @AutoConfigureMockMvc
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
 class RapportActiviteTests {

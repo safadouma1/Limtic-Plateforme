@@ -51,6 +51,10 @@ public class SiteController {
     public record Encadrements(List<Etudiant> doctorants, List<Etudiant> masteriens) {}
     public record AxeResume(Long id, String nom, String description, List<AuteurRef> responsables, long nbChercheurs, long nbPublications) {}
     public record ProjetDto(Long id, String intitule, Projet.Type type, String financeur, LocalDate dateDebut, LocalDate dateFin) {}
+    public record ProjetPublic(Long id, String intitule, String acronyme, Projet.Type type, String financeur, LocalDate dateDebut,
+                               LocalDate dateFin, String etat, String description, String partenaires, String siteUrl,
+                               AuteurRef coordinateur, String coordinateurExterne, List<AuteurRef> membres, Long axeId, String axeNom,
+                               List<PublicationResponse> publicationsAxe) {}
     public record AxeDetail(AxeResume axe, List<ChercheurResponse> membres, List<PublicationResponse> publications, List<ProjetDto> projets) {}
     public record Directeur(ChercheurResponse chercheur, String titre, String fonction, String motDirecteur, String axesPrioritaires,
                             String email, String telephone, List<PublicationResponse> publicationsRecentes) {}
@@ -151,6 +155,44 @@ public class SiteController {
         List<ProjetDto> pr = projets.findAll().stream().filter(p -> publie(p) && Objects.equals(p.getAxeId(), id))
                 .map(p -> new ProjetDto(p.getId(), p.getIntitule(), p.getType(), p.getFinanceur(), p.getDateDebut(), p.getDateFin())).toList();
         return new AxeDetail(axe(d), membres, pubs, pr);
+    }
+
+    // ── Projets de recherche (§3.6) ─────────────────────────────
+    @GetMapping("/projets")
+    @Transactional(readOnly = true)
+    public List<ProjetPublic> projets() {
+        return projets.findAll().stream().filter(SiteController::publie)
+                .sorted(Comparator.comparing((Projet p) -> etatProjet(p).equals("En cours") ? 0 : 1)
+                        .thenComparing(Projet::getDateDebut, Comparator.nullsLast(Comparator.reverseOrder())))
+                .map(p -> projet(p, false)).toList();
+    }
+
+    @GetMapping("/projets/{id}")
+    @Transactional(readOnly = true)
+    public ProjetPublic projet(@PathVariable Long id) {
+        Projet p = projets.findById(id).filter(SiteController::publie).orElseThrow(() -> new NoSuchElementException("Projet introuvable"));
+        return projet(p, true);
+    }
+
+    private static String etatProjet(Projet p) {
+        LocalDate auj = LocalDate.now();
+        if (p.getDateDebut() != null && p.getDateDebut().isAfter(auj)) return "À venir";
+        if (p.getDateFin() != null && p.getDateFin().isBefore(auj)) return "Terminé";
+        return "En cours";
+    }
+
+    private ProjetPublic projet(Projet p, boolean detail) {
+        Domaine axe = p.getAxeId() == null ? null : domaines.findById(p.getAxeId()).orElse(null);
+        AuteurRef coord = p.getCoordinateurId() == null ? null : chercheurs.findById(p.getCoordinateurId()).map(AuteurRef::of).orElse(null);
+        List<AuteurRef> membres = chercheurs.findAllById(p.getMembreIds()).stream().map(AuteurRef::of).toList();
+        List<PublicationResponse> pubs = !detail || axe == null ? List.of() : publications.findByDomaineId(axe.getId()).stream()
+                .filter(SiteController::publie)
+                .filter(x -> p.getCoordinateurId() != null && x.getChercheurs().stream().anyMatch(c -> c.getId().equals(p.getCoordinateurId())))
+                .sorted(Comparator.comparing(Publication::getAnnee, Comparator.nullsLast(Comparator.reverseOrder()))).limit(6)
+                .map(PublicationResponse::of).toList();
+        return new ProjetPublic(p.getId(), p.getIntitule(), p.getAcronyme(), p.getType(), p.getFinanceur(), p.getDateDebut(), p.getDateFin(),
+                etatProjet(p), p.getDescription(), p.getPartenaires(), p.getSiteUrl(), coord, p.getCoordinateurExterne(), membres,
+                axe == null ? null : axe.getId(), axe == null ? null : axe.getNom(), pubs);
     }
 
     private AxeResume axe(Domaine d) {

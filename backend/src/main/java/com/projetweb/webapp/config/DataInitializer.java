@@ -23,6 +23,7 @@ import java.util.*;
  *    (CIN FICTIFS), campagnes 2025 (revue) et 2026 (saisie ouverte), comptes de démonstration.
  */
 @Component
+@org.springframework.core.annotation.Order(10)
 public class DataInitializer implements CommandLineRunner {
 
     private static final Logger log = LoggerFactory.getLogger(DataInitializer.class);
@@ -41,6 +42,8 @@ public class DataInitializer implements CommandLineRunner {
     private final String motDePasse;
     @org.springframework.beans.factory.annotation.Autowired
     private com.projetweb.webapp.site.SiteParametresRepository siteParametres;
+    @org.springframework.beans.factory.annotation.Autowired
+    private ContenuDemo contenu;
 
     public DataInitializer(UtilisateurRepository users, DomaineRepository domaines, ChercheurRepository chercheurs,
                            PublicationRepository publications, CampagneRepository campagnes, Correspondances correspondances,
@@ -71,13 +74,23 @@ public class DataInitializer implements CommandLineRunner {
                     "Représentation des connaissances, apprentissage automatique et aide à la décision")));
 
             imports.importerJeuEssai("initialisation");
-            publications.findAll().forEach(p -> { p.setDomaine(axes.get(axe(p.getTitre() + " " + p.getVenue()))); publications.save(p); });
+            // Résumés et mots-clés de démonstration (notices du jeu d'essai, à remplacer par ceux des auteurs)
+            var notices = com.projetweb.webapp.recherche.Notices.lire("donnees-essai/2025/notices.csv");
+            publications.findAll().forEach(p -> {
+                com.projetweb.webapp.recherche.Notices.pour(notices, p.getTitre()).ifPresent(n -> {
+                    if (p.getResume() == null || p.getResume().isBlank()) p.setResume(n.resume());
+                    if (p.getMotsCles().isEmpty()) p.setMotsCles(new ArrayList<>(n.motsCles()));
+                });
+                p.setDomaine(axes.get(axe(p.getTitre() + " " + p.getVenue() + " " + String.join(" ", p.getMotsCles()))));
+                publications.save(p);
+            });
             // Axe principal d'un membre : celui de la majorité de ses publications (modifiable ensuite)
             for (Chercheur c : chercheurs.findAll()) {
                 publications.findByChercheur(c.getId()).stream().map(Publication::getDomaine).filter(Objects::nonNull)
                         .collect(java.util.stream.Collectors.groupingBy(d -> d, java.util.stream.Collectors.counting()))
                         .entrySet().stream().max(Map.Entry.comparingByValue()).ifPresent(e -> { c.setDomaine(e.getKey()); chercheurs.save(c); });
             }
+            contenu.appliquer(axes);
             if (campagnes.findByAnnee(2026).isEmpty()) {
                 Campagne c = campagneService.creerSansControle(new CampagneService.Creation(2026, LocalDate.of(2026, 9, 1),
                         LocalDate.of(2026, 12, 15), LocalDate.of(2026, 10, 31)));

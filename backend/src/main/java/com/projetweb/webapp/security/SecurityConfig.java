@@ -34,7 +34,7 @@ public class SecurityConfig {
                 .requestMatchers("/api/auth/login", "/api/auth/register", "/api/auth/forgot", "/api/auth/reset").permitAll()
                 // Front-office public (Partie 1) : consultation, captcha et formulaire de contact
                 .requestMatchers(HttpMethod.GET, "/api/public/**", "/api/media/**").permitAll()
-                .requestMatchers(HttpMethod.POST, "/api/public/contact").permitAll()
+                .requestMatchers(HttpMethod.POST, "/api/public/contact", "/api/public/recherche/clic", "/api/public/recherche/exemple").permitAll()
                 .requestMatchers("/api/site/**", "/api/contact/**", "/api/admin/**").hasRole("ADMIN")
                 // Rapport d'activité : le lien signé à durée limitée tient lieu d'authentification ;
                 // toutes les autres routes du module exigent un compte (droits fins dans Acces).

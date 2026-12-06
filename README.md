@@ -1,15 +1,15 @@
 # LIMTIC — Plateforme web du laboratoire
 
-Site web public, back-office et générateur du **rapport d'activité annuel** du laboratoire **LIMTIC**
-(Institut Supérieur d'Informatique, Université de Tunis El Manar), avec un **module d'intelligence artificielle** basé sur Google Gemini.
+Site web public, back-office, générateur du **rapport d'activité annuel** et **moteur de recherche documentaire local** du laboratoire **LIMTIC**
+(Institut Supérieur d'Informatique, Université de Tunis El Manar), avec un module d'intelligence artificielle facultatif basé sur Google Gemini.
 
-![Java 17](https://img.shields.io/badge/Java-17-orange) ![Spring Boot 3.5](https://img.shields.io/badge/Spring%20Boot-3.5-6DB33F) ![Angular 21](https://img.shields.io/badge/Angular-21-DD0031) ![Gemini](https://img.shields.io/badge/IA-Google%20Gemini-4285F4) ![Tests](https://img.shields.io/badge/tests-31%20r%C3%A9ussis-brightgreen)
+![Java 17](https://img.shields.io/badge/Java-17-orange) ![Spring Boot 3.5](https://img.shields.io/badge/Spring%20Boot-3.5-6DB33F) ![Angular 21](https://img.shields.io/badge/Angular-21-DD0031) ![Gemini](https://img.shields.io/badge/IA-Google%20Gemini-4285F4) ![Lucene 9](https://img.shields.io/badge/Lucene-9.12-blue) ![Tests](https://img.shields.io/badge/tests-42%20r%C3%A9ussis-brightgreen)
 
 ## Démonstration
 
 [![Démonstration de la plateforme LIMTIC](docs/demo.gif)](docs/demo.mp4)
 
-▶️ **[Vidéo complète en MP4 (80 s)](docs/demo.mp4)** : site public, recherche de publications, profil chercheur, connexion,
+▶️ **[Vidéo complète en MP4 (80 s)](docs/demo.mp4)** (enregistrée sur la version précédente, avant la charte claire et le moteur de recherche) : site public, recherche de publications, profil chercheur, connexion,
 tableau de bord, création d'un événement avec galerie photo, classement d'une publication, rapport d'activité 2025 et module IA.
 
 <!-- Pour un lecteur vidéo intégré : sur GitHub, modifiez ce README, glissez docs/demo.mp4 dans l'éditeur
@@ -29,7 +29,15 @@ tableau de bord, création d'un événement avec galerie photo, classement d'une
 - Récapitulatif calculé automatiquement, aperçu, génération **Word** et **PDF**, versions et journal d'audit.
 - CIN chiffrés en base (AES-256-GCM), jamais exposés publiquement.
 
-**Module IA (Google Gemini)**
+**Partie 3 — Fonds documentaire et moteur de recherche local**
+- Dépôt de PDF / DOCX (glisser-déposer, lot de 20, barre de progression), analyse automatique : texte, nettoyage, langue, métadonnées, résumé, mots-clés, axes, découpage en passages.
+- Écran de vérification : PDF à gauche, données extraites à droite avec indicateurs de confiance, publication en un clic.
+- Recherche **lexicale** (Lucene BM25, français et anglais), **sémantique** (espace LSA calculé sur le fonds) et **hybride** (fusion RRF), lexique thématique bilingue.
+- Page publique `/recherche` : facettes, extraits surlignés avec numéro de page, « Pourquoi ce résultat ? », suggestions, URL partageable ; fiches `/documents/:id`, `/thematiques`, recherche par l'exemple.
+- **Tout tourne dans l'application** : aucune requête ne part vers un service externe (pas de Gemini, pas d'API tierce). Le site peut être hébergé tel quel.
+- Niveaux de diffusion (privé, interne, résumé public, public), embargo, attestation de droits, journal des requêtes anonyme, statistiques et évaluation (P@5, R@10, MRR, nDCG@10).
+
+**Module IA (Google Gemini, facultatif)**
 - Assistant conversationnel, recherche sémantique (embeddings), recommandations, résumés et mots-clés, analyse des tendances.
 - Sans clé Gemini, l'application fonctionne quand même : la recherche passe en mode lexical.
 
@@ -44,7 +52,15 @@ tableau de bord, création d'un événement avec galerie photo, classement d'une
 | ![Tableau de bord](docs/captures/05-tableau-de-bord.png) | ![Publication](docs/captures/06-admin-publication.png) |
 | **Aperçu du rapport d'activité** | **Génération Word / PDF** |
 | ![Aperçu du rapport](docs/captures/07-rapport-apercu.png) | ![Rapport généré](docs/captures/08-rapport-genere.png) |
-| **Analytics IA** | **Version mobile** |
+| **Recherche dans les travaux (« Pourquoi ce résultat ? »)** | **Fiche d'un document** |
+| ![Recherche](docs/captures/12-recherche.png) | ![Fiche document](docs/captures/13-fiche-document.png) |
+| **Thématiques et recherche par l'exemple** | **Projets de recherche** |
+| ![Thématiques](docs/captures/14-thematiques.png) | ![Projets](docs/captures/15-projets.png) |
+| **Back-office : fonds documentaire** | **Back-office : vérification d'un document** |
+| ![Documents](docs/captures/16-bo-documents.png) | ![Vérification](docs/captures/17-bo-verification.png) |
+| **Back-office : évaluation du moteur** | **Back-office : saisie des projets** |
+| ![Évaluation](docs/captures/18-bo-evaluation.png) | ![Projets admin](docs/captures/19-bo-projets.png) |
+| **Analytics IA** | **Version mobile (recherche)** |
 | ![Analytics](docs/captures/09-ia-analytics.png) | <img src="docs/captures/10-mobile.png" alt="Mobile" width="260"> |
 
 ## Technologies
@@ -52,6 +68,7 @@ tableau de bord, création d'un événement avec galerie photo, classement d'une
 | Couche | Outils |
 |---|---|
 | Backend | Java 17, Spring Boot 3.5 (Web, Security, Data JPA, Validation, Mail), JWT, H2 (ou PostgreSQL), Apache POI (Word), OpenPDF (PDF), jsoup |
+| Recherche | Apache Lucene 9.12 (BM25, analyseurs français et anglais), Apache PDFBox 3 (extraction PDF), LSA maison (SVD randomisée), Tesseract facultatif (OCR) |
 | Frontend | Angular 21 (composants autonomes, signals), TypeScript, SCSS, Vitest |
 | IA | API Google Gemini (`generateContent`, embeddings) appelée uniquement depuis le backend |
 
@@ -61,6 +78,7 @@ tableau de bord, création d'un événement avec galerie photo, classement d'une
 |---|---|
 | `backend/` | API REST Spring Boot : sécurité JWT, site public, back-office, rapport d'activité, module IA |
 | `frontend-test-farah/` | Application web Angular 21 (site public + espace connecté) |
+| `backend/.../recherche/` | Partie 3 : dépôt, pipeline d'analyse, index Lucene, espace sémantique, API de recherche |
 | `docs/` | Vidéo de démonstration et captures d'écran |
 | `Frontend/` | Modèle « Mantis » d'origine (template de démonstration, non utilisé par l'application) |
 
@@ -74,19 +92,21 @@ tableau de bord, création d'un événement avec galerie photo, classement d'une
 
 | Partie | Commande | Résultat |
 |---|---|---|
-| Backend (JUnit 5 + MockMvc) | `cd backend && ./mvnw test` | **24 tests réussis** |
-| Frontend (Vitest) | `cd frontend-test-farah && npm test -- --watch=false` | **7 tests réussis** |
+| Backend (JUnit 5 + MockMvc) | `cd backend && ./mvnw test` | **34 tests réussis** |
+| Frontend (Vitest) | `cd frontend-test-farah && npm test -- --watch=false` | **8 tests réussis** |
 
 Ce que couvrent les tests backend :
 - `WebappApplicationTests` (6) : démarrage, consultation publique, absence de CIN dans l'API, accès refusé sans jeton, connexion, recherche sans clé Gemini.
 - `SitePublicTests` (5) : pages publiques sans CIN, filtres et export BibTeX/CSV, contact avec captcha, mot de passe oublié (lien à usage unique) et compte désactivé, contrôle du contenu réel des fichiers déposés.
+- `RechercheTests` (10) : corpus indexé, recherche translingue (requête française, document anglais), suggestions de reformulation, confidentialité (privé / interne invisibles du public), embargo, parcours complet dépôt → analyse → publication → retrait, refus des faux PDF, seuils d'évaluation, thématiques et lexique, nettoyage du texte.
 - `RapportActiviteTests` (13) : valeurs du rapport 2025 (annexe E), anomalies détectées, règle III-3 paramétrable, CIN invisibles pour un non-administrateur, versions provisoire et finale, liens de téléchargement signés, réouverture journalisée, workflow du chercheur, fiche individuelle sans CIN, import CSV.
 
 ```text
 [INFO] Tests run: 13, Failures: 0, Errors: 0, Skipped: 0 -- in com.projetweb.webapp.RapportActiviteTests
+[INFO] Tests run: 10, Failures: 0, Errors: 0, Skipped: 0 -- in com.projetweb.webapp.RechercheTests
 [INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0 -- in com.projetweb.webapp.SitePublicTests
 [INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0 -- in com.projetweb.webapp.WebappApplicationTests
-[INFO] Tests run: 24, Failures: 0, Errors: 0, Skipped: 0
+[INFO] Tests run: 34, Failures: 0, Errors: 0, Skipped: 0
 [INFO] BUILD SUCCESS
 ```
 
@@ -129,7 +149,9 @@ Au premier démarrage, le jeu d'essai 2025 du LIMTIC (voir plus bas) et 5 compte
 | `FRONT_URL` | `http://localhost:4200` | Adresse du site, utilisée dans le lien « mot de passe oublié » |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `SMTP_AUTH`, `SMTP_STARTTLS` | *(vide)* | Serveur d'envoi des e-mails. Sans SMTP, le lien de réinitialisation est écrit dans les logs du backend. |
 | `MAIL_FROM` | `no-reply@limtic.local` | Expéditeur des e-mails |
-| `RATE_LIMIT_PER_MINUTE` | `10` | Requêtes POST par minute et par IP sur connexion, inscription, mot de passe oublié et contact |
+| `RATE_LIMIT_PER_MINUTE` | `10` | Requêtes POST par minute et par IP sur connexion, inscription, mot de passe oublié et contact (×6 pour la recherche et les PDF) |
+| `APP_RECHERCHE_INDEXDIR` (`app.recherche.index-dir`) | `./data/index` | Dossier de l'index Lucene (reconstructible à tout moment depuis la base) |
+| `APP_DOCUMENTS_DIR` (`app.documents.dir`) | `./data/documents` | Dossier des fichiers déposés (à sauvegarder avec la base) |
 
 Tests : `./mvnw test`
 
@@ -141,7 +163,78 @@ npm install
 npm start            # http://localhost:4200
 ```
 
-L'URL de l'API se règle dans `src/environments/environment.ts`.
+En développement, l'API est appelée sur `http://localhost:8080/api` (`src/environments/environment.ts`).
+En production (`npm run build`), elle est appelée en **relatif** sur `/api` (`environment.prod.ts`) : front et API partagent le même nom de domaine.
+
+### 3. Héberger le site
+
+```bash
+cd backend && ./mvnw -DskipTests package                      # → target/webapp-*.jar
+JWT_SECRET=... CIN_ENCRYPTION_KEY=... ADMIN_PASSWORD=... FRONT_URL=https://limtic.exemple.tn \
+  java -jar target/webapp-*.jar                                 # API sur :8080 (garder ce port privé)
+
+cd frontend-test-farah && npm ci && npm run build
+PORT=4000 API_INTERNE=http://localhost:8080 NG_ALLOWED_HOSTS=limtic.exemple.tn \
+  node dist/app-chercheurs/server/server.mjs                    # site sur :4000, relaie /api vers :8080
+```
+
+Le serveur Node sert le site et relaie `/api/*` vers Spring Boot ; il suffit de publier le port 4000 derrière HTTPS
+(nginx, Caddy…). Un nginx peut aussi relayer `/api` directement vers :8080. Le moteur de recherche n'a besoin d'aucun
+service externe : l'index est un dossier local, reconstruit au démarrage ou depuis « Pilotage du moteur ».
+Pensez à sauvegarder `backend/data/` (base H2, documents déposés).
+
+## Partie 3 — Fonds documentaire et moteur de recherche local (CDC LIMTIC v3.0, chapitres 22 à 31)
+
+### Côté public
+| Page | URL | Contenu |
+|---|---|---|
+| Recherche | `/recherche?q=…&mode=hybride|lexicale|semantique` | Autocomplétion, facettes (type, axe, année, langue) avec effectifs, extraits surlignés avec page, « Pourquoi ce résultat ? » (termes trouvés, synonymes du lexique, passage proche par le sens, rangs et scores), tri, pagination, suggestions si aucun résultat, URL partageable |
+| Fiche document | `/documents/:id` | Résumé (et résumé dans l'autre langue), mots-clés, table des matières, PDF si autorisé, citation et BibTeX, documents similaires |
+| Thématiques | `/thematiques` | Fonds par axe et nuage des thèmes du lexique, **recherche par l'exemple** (coller un paragraphe) |
+| Projets | `/projets`, `/projets/:id` | Projets saisis dans le back-office (acronyme, description, financement, coordination, membres, partenaires) |
+| Page chercheur | `/chercheurs/:id` | Lien « Documents dans le fonds » vers `/recherche?chercheur=…` |
+
+La barre de recherche est aussi dans l'en-tête du site, sur l'accueil et dans la barre du haut du back-office.
+
+### Côté back-office (menu « Fonds documentaire »)
+| Écran | Rôle |
+|---|---|
+| Documents `/fonds` | Dépôt glisser-déposer avec progression, filtres, actions par lot (publier, retirer, retraiter, visibilité), export CSV. Un chercheur ne voit que ses dépôts |
+| Vérification `/fonds/document/:id` | PDF à gauche ; à droite titre, auteurs, année, type, langue, DOI avec pastille de confiance (vert / orange / rouge), résumé (auteur, automatique ou saisi), mots-clés, axes proposés avec score, chercheurs liés, visibilité, embargo, attestation de droits ; journal du pipeline et versions du fichier |
+| Lexique `/fonds/lexique` | Terme canonique, variantes (synonymes, traduction, sigles), axe ; import CSV |
+| Pilotage `/fonds/moteur` | État de l'index et reconstruction, paramètres (poids des champs, seuil sémantique, fusion RRF ou pondérée…, modifiables par le directeur seul), statistiques d'usage, couverture, évaluation |
+| Projets `/rapport/saisie/projets` | Saisie des projets (avec acronyme, axe, description, partenaires, site) : alimentent le rapport (F17) **et** le site public |
+
+### Pipeline d'analyse d'un document
+`EXTRACTION` (PDFBox, OCR Tesseract si installé et si le PDF est scanné, DOCX via POI) → `NETTOYAGE` (en-têtes et pieds répétés, numéros de page, césures) →
+`LANGUE` → `METADONNEES` (les données de la fiche publication / thèse / mastère rattachée priment) → `RESUME` (résumé de l'auteur, sinon extractif) →
+`MOTS_CLES` (mots-clés de l'auteur + TF-IDF n-grammes normalisés par le lexique) → `AXES` (similarité avec chaque axe) → `DECOUPAGE` (passages de 250 mots, 18 % de chevauchement, bibliographie isolée) → `ENREGISTREMENT`.
+Chaque étape est journalisée (durée, message), réessayée 3 fois, et le document passe « À vérifier ». Rien n'est public avant validation humaine.
+
+### Évaluation
+34 requêtes de référence (`recherche/evaluation.json`, dont les 10 de l'annexe H), en français et en anglais, sur le corpus de démonstration :
+
+| Mode | P@5 | R@10 | MRR | nDCG@10 |
+|---|---|---|---|---|
+| Lexicale | 0,51 | 0,99 | 0,97 | 0,966 |
+| Sémantique | 0,52 | 0,98 | 1,00 | 0,986 |
+| Hybride | 0,52 | 0,99 | 1,00 | 0,984 |
+
+**À lire avec prudence** : le lexique thématique et les jugements de pertinence ont été construits sur ce même corpus de démonstration ;
+ces chiffres servent de test de non-régression, pas de mesure de qualité sur de nouveaux documents. Le CDC (§31.2) demande
+des jugements établis par deux annotateurs du laboratoire. (P@5 plafonne vers 0,5 parce que beaucoup de requêtes n'ont que 2 ou 3 documents pertinents.)
+
+### Contenu de démonstration
+Le corpus de 71 documents (`CorpusDemo`) est généré au premier démarrage à partir des 47 publications, 3 chapitres, 7 thèses et 14 mastères
+du rapport 2025 : ce sont des **PDF de démonstration** (titre réel, résumé et mots-clés rédigés pour la démonstration), pas les articles originaux.
+Les descriptions de projets et les biographies des chercheurs sont aussi des textes de démonstration générés à partir des données du rapport :
+à remplacer par les textes du laboratoire depuis le back-office. Pour démarrer sans eux : `SEED_DEMO_DATA=false`.
+
+### Champs du rapport d'activité alimentés par le site
+Les champs surlignés en jaune du modèle de rapport (récapitulatif et tableaux) sont **calculés** à partir des données saisies dans le
+back-office (chercheurs, doctorants, mastériens, publications, chapitres, thèses, mastères, manifestations, conventions, projets) :
+voir la section « Module Rapport d'activité » plus bas. Une publication, une thèse ou un projet saisi une seule fois alimente à la fois le site public,
+le moteur de recherche et le rapport.
 
 ## Module IA (Gemini)
 
@@ -193,6 +286,8 @@ Classements affichés en badges : Scimago **Q1–Q4**, CORE **A\*, A, B, C**, fa
 
 ### Non inclus
 - Version anglaise : les textes sont en français dans les composants, pas encore externalisés pour la traduction.
+- Le module IA (assistant, résumés génératifs) appelle Google Gemini : il est facultatif et reste désactivé sans clé. Le moteur de recherche du site, lui, est entièrement local.
+- Antivirus : un contrôle ClamAV des fichiers déposés est prévu (`app.clamav.host`, `app.clamav.port`), mais non activé par défaut.
 - L'envoi réel des e-mails dépend de la configuration SMTP (variables ci-dessus).
 - Les classements (Q1, A*…) sont à saisir pour chaque publication : les données de démonstration importées du rapport 2025 n'en contiennent pas.
 

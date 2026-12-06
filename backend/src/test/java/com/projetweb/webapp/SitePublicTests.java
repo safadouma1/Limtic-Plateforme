@@ -22,7 +22,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 /** Partie 1 (site web public) : pages publiques, exports, contact, mot de passe oublié, comptes, médias. */
 @SpringBootTest(properties = {
         "spring.datasource.url=jdbc:h2:mem:site;DB_CLOSE_DELAY=-1",
-        "gemini.api-key=",
+        "gemini.api-key=", "app.recherche.index-dir=memoire", "app.documents.dir=target/documents-test-SitePublicTests",
         "app.rate-limit.per-minute=100000"
 })
 @AutoConfigureMockMvc

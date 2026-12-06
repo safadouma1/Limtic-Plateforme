@@ -13,7 +13,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @SpringBootTest(properties = {
         "spring.datasource.url=jdbc:h2:mem:partie1;DB_CLOSE_DELAY=-1",
-        "gemini.api-key=",
+        "gemini.api-key=", "app.recherche.index-dir=memoire", "app.documents.dir=target/documents-test-WebappApplicationTests",
         "app.rate-limit.per-minute=100000"
 })
 @AutoConfigureMockMvc

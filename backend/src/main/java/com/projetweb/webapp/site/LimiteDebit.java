@@ -28,8 +28,15 @@ public class LimiteDebit extends OncePerRequestFilter {
 
     public LimiteDebit(@Value("${app.rate-limit.per-minute:10}") int max) { this.max = max; }
 
+    /** Recherche et téléchargement des documents : contre l'aspiration massive du fonds (§30.2), 6 fois la limite de base. */
+    private static boolean rechercheOuFichier(HttpServletRequest r) {
+        String u = r.getRequestURI();
+        return u.equals("/api/public/recherche") || u.equals("/api/public/recherche/exemple") || u.matches("/api/public/documents/\\d+/pdf");
+    }
+
     @Override
     protected boolean shouldNotFilter(HttpServletRequest r) {
+        if (rechercheOuFichier(r)) return false;
         return !"POST".equals(r.getMethod()) || !ROUTES.contains(r.getRequestURI());
     }
 
@@ -41,14 +48,14 @@ public class LimiteDebit extends OncePerRequestFilter {
         boolean refuse;
         synchronized (f) {
             while (!f.isEmpty() && now - f.peekFirst() > 60_000) f.pollFirst();
-            refuse = f.size() >= max;
+            refuse = f.size() >= (rechercheOuFichier(req) ? max * 6 : max);
             if (!refuse) f.addLast(now);
         }
         if (fenetres.size() > 10_000) fenetres.clear();
         if (refuse) {
             res.setStatus(429);
             res.setContentType("application/json;charset=UTF-8");
-            res.getWriter().write("{\"message\":\"Trop de tentatives : réessayez dans une minute.\"}");
+            res.getWriter().write(rechercheOuFichier(req) ? "{\"message\":\"Trop de requêtes : réessayez dans une minute.\"}" : "{\"message\":\"Trop de tentatives : réessayez dans une minute.\"}");
             return;
         }
         chain.doFilter(req, res);
